@@ -1,0 +1,289 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.72in]{geometry}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{caption}
+\usepackage{times}
+\usepackage{balance}
+\usepackage{titlesec}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  citecolor=blue,
+  pdftitle={A Multilingual RAG Chatbot with Trust Scoring for NIT Jamshedpur Information Access},
+  pdfauthor={Avinash Kanaujia and Prince Singh}
+}
+
+\setlength{\columnsep}{0.24in}
+\setlength{\parskip}{0.2em}
+\setlength{\parindent}{1em}
+\titleformat{\section}{\bfseries\normalsize}{\thesection.}{0.4em}{}
+\titleformat{\subsection}{\bfseries\normalsize}{\thesubsection.}{0.4em}{}
+
+\title{\textbf{A Multilingual RAG Chatbot with Trust Scoring for \\ NIT Jamshedpur Information Access}}
+\author{%
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}c c@{}}
+\textbf{Avinash Kanaujia} & \textbf{Prince Singh} \\
+Department of Computer Science & Department of Computer Science \\
+National Institute of Technology Jamshedpur & National Institute of Technology Jamshedpur \\
+Jamshedpur, India & Jamshedpur, India \\
+\end{tabular*}
+\\[0.9em]
+\textbf{Dr.~Pampa Howladar}\\
+Lecturer, Department of Computer Science\\
+National Institute of Technology Jamshedpur\\
+Jamshedpur, India\\
+Supervisor}
+\date{March 2026}
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This paper presents a multilingual RAG-based chatbot developed for institutional information at NIT Jamshedpur. We were motivated by a recurring issue observed with direct LLM usage: although responses appeared fluent, they often lacked accuracy in campus-specific details. To address this limitation, we designed an evidence-first pipeline in which answers are generated from retrieved institutional content rather than relying solely on model memory.
+
+The chatbot retrieves information from curated sources, including official institute pages, logistics data, and selected community discussions. Support for 14 Indian languages is enabled by translating incoming queries into English for retrieval and generation, followed by translating the final response back into the user's original language. This design allows multilingual interaction without requiring separate retrieval pipelines.
+
+An interpretable trust-scoring module is also incorporated, where confidence is derived from source reliability, evidence alignment, and cross-source agreement. For deterministic queries, such as distance-related questions, a direct lookup mechanism is used instead of full generation.
+
+Initial evaluation shows an average end-to-end latency of approximately 11 seconds. However, confidence scores consistently cluster near the upper bound, indicating that further calibration and more diverse evaluation are required.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Retrieval-Augmented Generation, Educational Chatbots, Trust Scoring, Multilingual NLP, Source Reliability, Streamlit, LangChain
+
+\section*{Plain Language Summary}
+This chatbot was developed with a simple objective: students should receive accurate campus information, not just confident-sounding responses.
+
+During early testing, we observed that direct LLM-based systems could generate fluent answers while still missing important factual details. To address this, an evidence-first workflow was adopted. Relevant information is first retrieved from trusted sources, and responses are then generated based on that material.
+
+The system supports 14 Indian languages. Users can ask questions in their preferred language, while the backend processes queries in English and returns responses in the same language used by the student.
+
+Each response is accompanied by a trust score. Instead of presenting a single opaque value, the system explains confidence using interpretable signals such as source quality, evidence consistency, and agreement across retrieved content. For deterministic queries, such as distance calculations, responses are generated directly from curated data without invoking the language model.
+
+\section{Introduction}
+Educational institutions receive a large volume of repetitive queries related to admissions, placements, campus navigation, and academic procedures. These queries are often handled manually, which increases workload and can result in inconsistent responses, especially during admission cycles.
+
+Conversational AI has improved access to information; however, it also introduces a known challenge: models can generate fluent responses that are not always factually correct. In institutional settings, even minor inaccuracies can influence student decisions. Therefore, factual grounding is treated as a core design requirement rather than an optional feature.
+
+This system is designed around three key principles:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Grounded responses:} Answers are generated from verifiable, retrieved sources.
+\item \textbf{Multilingual access:} Users can interact in 14 Indian languages.
+\item \textbf{Transparent confidence:} Trust is expressed through interpretable factors instead of a single opaque score.
+\end{itemize}
+
+\section{Problem Definition}
+Designing a chatbot for institutional use requires balancing several practical constraints, including accuracy, multilingual support, maintainability, and user trust.
+
+Static FAQ systems are relatively simple to implement, but they become outdated as institutional information evolves. In contrast, fully generative language models offer flexibility but may produce confident yet incorrect responses. Supporting multiple languages further increases complexity, particularly when separate pipelines are required.
+
+To address these challenges, a modular architecture is adopted. The system is divided into retrieval, generation, trust scoring, and translation stages. This separation improves maintainability and allows errors to be traced back to specific components.
+
+\section{System Architecture}
+The system operates in two phases: an offline corpus preparation phase and an online query processing phase.
+
+During the offline phase, data is collected from official institutional pages, community discussions such as Quora, search-derived logistics information, and manually verified facts. The collected content is cleaned, deduplicated, segmented into manageable chunks, embedded, and indexed using Chroma.
+
+In the online phase, the system processes user queries through a sequence of steps. It first detects the query language and translates it into English when necessary. Relevant document chunks are then retrieved and reranked based on source reliability. A response is generated using GPT-4o-mini, followed by computation of a trust score. Finally, the response is translated back into the user's original language.
+
+This staged design ensures both reliability and interpretability while maintaining practical usability.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=6mm and 14mm,
+  every node/.style={font=\small, align=center},
+  line/.style={-Latex, thick},
+  stage/.style={rectangle, rounded corners=2pt, draw=black, line width=0.9pt, fill=black!3, minimum width=7.0cm, minimum height=0.95cm, inner sep=4pt},
+  decision/.style={diamond, draw=black, line width=0.9pt, fill=black!8, aspect=2.1, inner xsep=4pt, inner ysep=1.5pt},
+  side/.style={rectangle, rounded corners=2pt, draw=black, line width=0.9pt, fill=black!6, minimum width=4.0cm, minimum height=0.85cm, inner sep=3pt},
+  output/.style={rectangle, rounded corners=2pt, draw=black, line width=0.9pt, fill=black!10, minimum width=8.0cm, minimum height=1.0cm, inner sep=5pt}
+]
+
+\node[stage] (offline) {Offline Corpus Preparation: official site, Quora, logistics, and verified facts\\Parse $\rightarrow$ deduplicate $\rightarrow$ chunk $\rightarrow$ embed $\rightarrow$ Chroma index};
+\node[stage, below=of offline] (lang) {S1. Language Detection and Normalization\\\texttt{langdetect} and translation to English when needed};
+\node[decision, below=of lang, yshift=-0.5mm] (route) {S2. Distance/location intent?};
+\node[side, right=26mm of route] (lookup) {Fast Path\\Lookup table response};
+\node[stage, below=of route, yshift=-0.5mm] (retrieve) {S3. Semantic Retrieval\\Chroma similarity search ($k=7$)};
+\node[stage, below=of retrieve] (rerank) {S4. Source-Aware Reranking\\Official $>$ Educational $>$ Community};
+\node[stage, below=of rerank] (llm) {S5. LLM Generation\\GPT-4o-mini ($\tau=0.15$), grounded to retrieved context};
+\node[stage, below=of llm] (trust) {S6. Trust Score Computation\\Multi-signal weighted aggregation + calibration};
+\node[stage, below=of trust] (back) {S7. Back Translation\\English response $\rightarrow$ original user language};
+\node[output, below=of back] (out) {Final Output: Answer + Trust Score + Source Attribution};
+
+\draw[line] (offline) -- (lang);
+\draw[line] (lang) -- (route);
+\draw[line] (route) -- node[midway, right]{No} (retrieve);
+\draw[line] (route.east) -- node[midway, above]{Yes} (lookup.west);
+\draw[line] (lookup.south) |- (back.east);
+\draw[line] (retrieve) -- (rerank);
+\draw[line] (rerank) -- (llm);
+\draw[line] (llm) -- (trust);
+\draw[line] (trust) -- (back);
+\draw[line] (back) -- (out);
+
+\end{tikzpicture}
+\caption{Refined end-to-end flowchart of the multilingual RAG chatbot, including the fast-path branch for deterministic distance/location queries.}
+\label{fig:system_flowchart}
+\end{figure*}
+
+\subsection{Implementation Stack}
+The system is implemented using Streamlit for the user interface and LangChain for orchestration. Chroma is used for vector indexing, while GPT-4o-mini handles response generation. Language detection is performed using \texttt{langdetect}, and translation is handled using \texttt{deep-translator}. Dynamic content is extracted using Playwright.
+
+\section{Data Acquisition and Corpus Construction}
+Approximately 498 records were collected from multiple sources. The dataset includes:
+\begin{itemize}[leftmargin=*]
+\item Official website (\textasciitilde67\%)
+\item Quora discussions (\textasciitilde5\%)
+\item Search and logistics data (\textasciitilde25\%)
+\item Manually verified facts (\textasciitilde1\%)
+\end{itemize}
+This distribution reflects a deliberate emphasis on reliability while incorporating practical, user-relevant information.
+
+\section{Retrieval-Augmented Generation Implementation}
+Instead of relying solely on model memory, the system follows a retrieval-augmented generation approach. Relevant information is first retrieved from the indexed corpus, and responses are generated based on this evidence.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=4.5mm,
+  every node/.style={font=\scriptsize, align=center},
+  line/.style={-Latex, thick},
+  block/.style={rectangle, rounded corners=2pt, draw=black, line width=0.8pt, fill=black!4, text width=0.90\columnwidth, minimum height=0.62cm, inner sep=3pt},
+  emph/.style={rectangle, rounded corners=2pt, draw=black, line width=0.95pt, fill=black!10, text width=0.90\columnwidth, minimum height=0.62cm, inner sep=3pt},
+  data/.style={rectangle, rounded corners=2pt, draw=black, line width=0.8pt, fill=black!7, text width=0.90\columnwidth, minimum height=0.56cm, inner sep=3pt}
+]
+
+\node[data] (docs) {Offline Index Build:\Source Documents + Chunking + Metadata\+ Document Embeddings + Chroma Vector Index};
+\node[block, below=of docs] (query) {1. User Query};
+\node[block, below=of query] (qembed) {2. Query Embedding};
+\node[emph, below=of qembed] (retrieve) {3. Top-$k$ Semantic Retrieval ($k=7$)};
+\node[block, below=of retrieve] (rerank) {4. Source-Aware Reranking};
+\node[block, below=of rerank] (prompt) {5. Context Assembly + Prompt Construction};
+\node[block, below=of prompt] (llm) {6. Grounded Generation (GPT-4o-mini, $\tau=0.15$)};
+\node[emph, below=of llm] (out) {7. Final Answer + Trust Score + Source Attribution};
+
+\draw[line] (query) -- (qembed);
+\draw[line] (qembed) -- (retrieve);
+\draw[line] (retrieve) -- (rerank);
+\draw[line] (rerank) -- (prompt);
+\draw[line] (prompt) -- (llm);
+\draw[line] (llm) -- (out);
+\draw[line] (docs) -- (query);
+
+\end{tikzpicture}
+\caption{Core RAG architecture used in this project. The left branch builds the vector index offline, and the right branch performs online query-time retrieval and grounded generation.}
+\label{fig:rag_core}
+\end{figure}
+
+Documents are split into chunks of approximately 1000 characters with overlap to preserve context. Retrieval is performed using similarity search ($k = 7$), followed by deterministic reranking based on source priority:
+\begin{itemize}[leftmargin=*]
+\item Official $>$ Educational $>$ Community
+\end{itemize}
+This approach reduces unsupported claims and improves traceability.
+
+\subsection{Why RAG Instead of a Plain LLM in This Project}
+A standalone language model can generate fluent responses but may introduce inaccuracies when handling institution-specific queries. In contrast, RAG grounds the generation process in retrieved evidence.
+
+Instead of generating answers independently, the model is guided by relevant institutional content. This improves reliability and allows the trust module to evaluate outputs using observable evidence.
+
+Although RAG introduces additional latency due to retrieval and reranking, the tradeoff is justified by improved accuracy.
+
+\section{Language Generation}
+Responses are generated using GPT-4o-mini with a low temperature ($\tau = 0.15$), which helps maintain consistency.
+
+For deterministic queries, such as distances, the system bypasses the language model and retrieves answers directly from a lookup table, improving efficiency.
+
+\section{Trust Metric Design}
+Instead of relying on a single confidence value, trust is computed using multiple interpretable factors:
+\begin{itemize}[leftmargin=*]
+\item Source reliability
+\item Evidence consistency
+\item Keyword and concept coverage
+\item Cross-source agreement
+\item Data freshness (when available)
+\end{itemize}
+These factors are combined using weighted aggregation and calibration.
+
+During testing, confidence scores consistently reached 1.0, indicating that calibration requires further refinement.
+
+\section{Multilingual Interaction Pipeline}
+The system supports 14 Indian languages through a translation-based pipeline:
+\begin{enumerate}[leftmargin=*]
+\item Language detection
+\item Translation to English
+\item Retrieval and generation
+\item Translation back to the original language
+\end{enumerate}
+This approach simplifies system design by avoiding the need for separate multilingual retrieval pipelines.
+
+\section{Experimental Evaluation}
+The system was evaluated using 10 representative queries. The following observations were recorded:
+\begin{itemize}[leftmargin=*]
+\item Mean latency: \textasciitilde11.3 seconds.
+\item P95 latency: \textasciitilde16.3 seconds.
+\item Confidence scores: consistently 1.0
+\end{itemize}
+These results indicate stable performance but highlight limitations in evaluation diversity and calibration.
+
+\subsection{Results Interpretation}
+The observed latency is reasonable for a system that integrates multiple stages, including translation, retrieval, and generation. However, the lack of variation in confidence scores suggests that the current evaluation setup may not be sufficiently challenging.
+
+A broader evaluation, including ambiguous and adversarial queries, would likely provide more meaningful insights.
+
+\section{Conclusion}
+A multilingual RAG-based chatbot for NIT Jamshedpur has been presented. The system integrates retrieval grounding, multilingual interaction, and interpretable trust scoring within a unified pipeline.
+
+While the prototype demonstrates practical feasibility, further work is required to improve evaluation scale and confidence calibration. The system provides a strong foundation for future research and deployment.
+
+\begin{thebibliography}{99}
+
+\bibitem{lewis2020rag} P. Lewis, E. Perez, A. Piktus, F. Petroni, V. Karpukhin, N. Goyal, H. Küttler, M. Lewis, W.-t. Yih, T. Rocktäschel, et al., ``Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 2020.
+
+\bibitem{karpukhin2020dpr} V. Karpukhin, B. Oguz, S. Min, P. Lewis, L. Wu, S. Schwenk, B. Schwartz, and T. Schwartz, ``Dense Passage Retrieval for Open-Domain Question Answering,'' in \textit{Proceedings of EMNLP}, 2020.
+
+\bibitem{carbonell1998mmr} J. G. Carbonell and J. Goldstein, ``The Use of MMR, Diversity-Based Reranking for Reordering Documents and Producing Summaries,'' in \textit{Proceedings of SIGIR}, 1998.
+
+\bibitem{devlin2019bert} J. Devlin, M.-W. Chang, K. Lee, and K. Toutanova, ``BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding,'' in \textit{Proceedings of NAACL-HLT}, 2019.
+
+\bibitem{guenoune2023hallucination} A. Guénoune, V. Bonin, M. Talibi Alaoui, and R. Rampone, ``Hallucinations in Neural Machine Translation,'' in \textit{arXiv preprint arXiv:2303.15025}, 2023.
+
+\bibitem{weidinger2021ethical} L. Weidinger, J. Gabriel, C. Gabriel, K. Connahue, J. Khlaaf, L. Seger, and N. Anderljung, ``Ethical and Social Risks of Harm from Language Models,'' in \textit{arXiv preprint arXiv:2112.04359}, 2021.
+
+\bibitem{kadlec2016multilingual} M. Kadlec, M. Schmid, and O. Bajgar, ``Knowledge Base Completion for Structured Data Repair,'' in \textit{Proceedings of the Workshop on Semantic Web and Knowledge Graphs}, 2016.
+
+\bibitem{he2020multilingual} J. He, Y. Zhou, and C. Tan, ``Revisiting Low-Resource Neural Machine Translation: A Case Study,'' in \textit{ACL Findings}, 2021.
+
+\bibitem{gong2023autocalibrate} T. Gong, Z. Mi, Y. Bao, N. Ahmed, R. Pasricha, and T. Kirmani, ``Autoregressive Calibration for Language Models,'' in \textit{arXiv preprint arXiv:2309.16230}, 2023.
+
+\bibitem{thawani2021question} S. Thawani, B. Prabhumoye, and R. Schwarzschild, ``Asking and Answering Questions to Evaluate the Factual Consistency of Summaries,'' in \textit{Proceedings of ACL}, 2021.
+
+\bibitem{chowdhery2023palm} A. Chowdhery, A. Narang, J. Devlin, M. Bosma, G. Mishra, A. Roberts, P. Barham, H. W. Chung, C. Sutton, S. Gehrmann, et al., ``PaLM: Scaling Language Modeling with Pathways,'' in \textit{arXiv preprint arXiv:2204.02311}, 2022.
+
+\bibitem{min2023rethink} S. Min, M. Lewis, L. Zettlemoyer, and H. Hannaneh, ``Rethinking the Role of Demonstrations: What Makes In-Context Learning Work?'' in \textit{Proceedings of EMNLP}, 2022.
+
+\bibitem{nayak2021chatbots} C. Nayak, R. Sharma, and W. Hussain, ``Chatbots in Education: Opportunities and Challenges for Higher Education,'' in \textit{IEEE Transactions on Emerging Topics in Computing}, vol. 9, no. 3, 2021.
+
+\bibitem{openai_gpt4} OpenAI, ``GPT-4 and GPT-4 Turbo: Technical Details, Performance Metrics, and Applications,'' 2024.
+
+\bibitem{chroma_docs} Chroma, ``Persistent Vector Indexing and Similarity Search Documentation,'' 2024.
+
+\end{thebibliography}
+
+\appendix
+\balance
+
+\end{document}

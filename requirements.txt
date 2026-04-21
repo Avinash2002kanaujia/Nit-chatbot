@@ -1,0 +1,32 @@
+# Core Dependencies
+nltk==3.8.1
+numpy==1.24.3
+pandas==2.0.2
+python-dotenv==1.0.0
+scikit_learn==1.2.2
+streamlit==1.23.1
+
+# API Integration
+openai==0.27.8
+
+# RAG and Trust Scoring Dependencies
+langchain-openai>=0.0.2
+langchain-community>=0.0.13
+chromadb>=0.4.22
+deep-translator>=1.11.4
+langdetect>=1.0.9
+
+# HuggingFace Local Models for Mistral 7B
+torch>=2.0.0
+transformers>=4.36.0
+peft>=0.7.0
+datasets>=2.14.0
+accelerate>=0.25.0
+
+# Fine-tuning and Optimization
+bitsandbytes>=0.41.0
+scipy>=1.10.0
+
+# Utilities
+tqdm>=4.66.0
+huggingface-hub>=0.17.0
